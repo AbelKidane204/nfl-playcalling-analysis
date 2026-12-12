@@ -1,0 +1,6 @@
+.venv/
+outputs/
+nfl_plays.parquet
+__pycache__/
+*.pyc
+.pytest_cache/

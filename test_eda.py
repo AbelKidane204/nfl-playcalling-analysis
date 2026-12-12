@@ -1,7 +1,12 @@
-"""Unit tests for eda.py."""
+"""Unit tests for data_processing.py and analysis.py."""
 
 import pandas as pd
-from eda import compute_down_efficiency, compute_fourth_down_trends
+from analysis import (
+    bucket_ydstogo,
+    compute_fourth_down_by_distance,
+    compute_fourth_down_by_score_state,
+)
+from data_processing import compute_down_efficiency, compute_fourth_down_trends
 
 
 def test_compute_down_efficiency() -> None:
@@ -40,11 +45,41 @@ def test_compute_fourth_down_trends() -> None:
     assert row_2021["first_down_rate"] == 0.5
 
 
+def test_fourth_down_situational_helpers() -> None:
+    """Verify distance bucketing and score-state aggregation on 4th down."""
+    assert bucket_ydstogo(1) == "Short (1-2 yds)"
+    assert bucket_ydstogo(4) == "Medium (3-6 yds)"
+    assert bucket_ydstogo(10) == "Long (7+ yds)"
+
+    sample = pd.DataFrame({
+        "down": [4, 4, 4, 2],
+        "ydstogo": [1.0, 4.0, 8.0, 10.0],
+        "yards_gained": [2.0, 0.0, 12.0, 7.0],
+        "first_down": [1.0, 0.0, 1.0, 0.0],
+        "score_differential": [-3.0, 0.0, 7.0, -7.0],
+    })
+
+    dist_res = compute_fourth_down_by_distance(sample)
+    short_row = dist_res[
+        dist_res["distance_bucket"] == "Short (1-2 yds)"
+    ].iloc[0]
+    assert short_row["pass_plays"] == 1
+    assert short_row["first_down_rate"] == 1.0
+
+    score_res = compute_fourth_down_by_score_state(sample)
+    trailing_row = score_res[
+        score_res["score_state"] == "Trailing (< 0)"
+    ].iloc[0]
+    assert trailing_row["pass_plays"] == 1
+    assert trailing_row["first_down_rate"] == 1.0
+
+
 def main() -> None:
     """Run all unit tests."""
     test_compute_down_efficiency()
     test_compute_fourth_down_trends()
-    print("All EDA tests passed!")
+    test_fourth_down_situational_helpers()
+    print("All tests passed!")
 
 
 if __name__ == "__main__":
